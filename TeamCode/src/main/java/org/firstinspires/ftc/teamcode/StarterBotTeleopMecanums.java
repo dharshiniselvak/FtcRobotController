@@ -252,6 +252,10 @@ public class StarterBotTeleopMecanums extends OpMode {
     }
 
     void mecanumDrive(double forward, double strafe, double rotate){
+        final double DEADBAND = 0.05;
+        if (Math.abs(forward) < DEADBAND) forward = 0.0;
+        if (Math.abs(strafe) < DEADBAND) strafe = 0.0;
+        if (Math.abs(rotate) < DEADBAND) rotate = 0.0;
 
         /* the denominator is the largest motor power (absolute value) or 1
          * This ensures all the powers maintain the same ratio,
