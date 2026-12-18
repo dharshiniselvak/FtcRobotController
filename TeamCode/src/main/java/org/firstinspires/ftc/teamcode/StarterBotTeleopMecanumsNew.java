@@ -43,7 +43,8 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
     private Servo armServo = null;
     private CRServo armCRServo = null;
     private DcMotor armMotor = null;
-    final double ARM_DEFAULT_DEGREE = 10.0; // 10 degrees less than previous 10.0
+    final double ARM_DEFAULT_DEGREE = 100.0; // Safe default position up from ground
+    final double ARM_PLAY_UP_DEGREES = 5.0; // Change this number to go up more/less when play is pressed
     final double ARM_SERVO_MAX_DEGREES = 180.0; // Standard 180 servo (adjustable if 300)
     double armTargetPosition = ARM_DEFAULT_DEGREE / ARM_SERVO_MAX_DEGREES;
     final double ARM_SERVO_STEP = 0.01;
@@ -165,8 +166,8 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
         matchTimer.reset();
         loopTimer.reset();
         if (armServo != null) {
-            armTargetPosition = Math.min(1.0, armTargetPosition + (10.0 / ARM_SERVO_MAX_DEGREES));
-            armServo.setPosition(armTargetPosition);
+            armTargetPosition = Math.min(1.0, armTargetPosition + (ARM_PLAY_UP_DEGREES / ARM_SERVO_MAX_DEGREES));
+            armServo.setPosition(1.0);
         }
     }
 
@@ -405,7 +406,7 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
 
         telemetry.addLine("=== CONTROLS ===");
         telemetry.addLine("LT=intake  LB=intake out  RB/Y=shooter (0.60 speed)  B=stop shooter  RT=feeder");
-        telemetry.addLine("X=intake2 fwd  A/DpadDown=intake2 rev  DPad Right=Arm Up  DPad Left=Arm Down  DPad Up=Arm Default (10°)");
+        telemetry.addLine("X=intake2 fwd  A/DpadDown=intake2 rev  DPad Right=Arm Up  DPad Left=Arm Down  DPad Up=Arm Default (170°)");
         telemetry.addData("Loop Time", "%.0f ms", loopTimer.milliseconds());
         loopTimer.reset();
     }
