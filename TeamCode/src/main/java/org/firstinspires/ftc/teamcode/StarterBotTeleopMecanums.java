@@ -126,7 +126,7 @@ public class StarterBotTeleopMecanums extends OpMode {
         launchState = LaunchState.IDLE;
 
         /*
-         * Initialize the hardware variables. Note that the strings used here as parameters
+         * Initialize the hardware variables. Note that the strings used here as piarameters
          * to 'get' must correspond to the names assigned during the robot configuration
          * step.
          */

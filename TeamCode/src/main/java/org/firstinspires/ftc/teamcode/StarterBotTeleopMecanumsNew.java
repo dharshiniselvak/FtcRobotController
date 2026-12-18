@@ -7,6 +7,7 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
+import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import static com.qualcomm.robotcore.hardware.DcMotor.ZeroPowerBehavior.BRAKE;
@@ -37,8 +38,21 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
     private DcMotor leftBackDrive = null;
     private DcMotor rightBackDrive = null;
     private DcMotorEx launcher = null;
-    private CRServo leftFeeder = null;
-    private CRServo rightFeeder = null;
+    
+    // Arm support (handles Servo, CRServo, or DcMotor named "arm")
+    private Servo armServo = null;
+    private CRServo armCRServo = null;
+    private DcMotor armMotor = null;
+    final double ARM_DEFAULT_DEGREE = 10.0; // 10 degrees less than previous 10.0
+    final double ARM_SERVO_MAX_DEGREES = 180.0; // Standard 180 servo (adjustable if 300)
+    double armTargetPosition = ARM_DEFAULT_DEGREE / ARM_SERVO_MAX_DEGREES;
+    final double ARM_SERVO_STEP = 0.01;
+
+    // Gate support (handles Servo, CRServo, or DcMotor named "gate")
+    private Servo gateServo = null;
+    private CRServo gateCRServo = null;
+    private DcMotor gateMotor = null;
+    final double GATE_DEFAULT_POSITION = 1.0 - (10.0 / 180.0); // 10 degrees less than 1.0 (170°)
 
     // Intake 2 support (handles both Motor OR Servo named "intake2")
     private CRServo intake2Servo = null;
@@ -83,8 +97,14 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
         leftBackDrive = hardwareMap.get(DcMotor.class, "left_back_drive");
         rightBackDrive = hardwareMap.get(DcMotor.class, "right_back_drive");
         launcher = hardwareMap.get(DcMotorEx.class, "launcher");
-        leftFeeder = hardwareMap.get(CRServo.class, "left_feeder");
-        rightFeeder = hardwareMap.get(CRServo.class, "right_feeder");
+        
+        armServo = hardwareMap.tryGet(Servo.class, "arm");
+        armCRServo = hardwareMap.tryGet(CRServo.class, "arm");
+        armMotor = hardwareMap.tryGet(DcMotor.class, "arm");
+        
+        gateServo = hardwareMap.tryGet(Servo.class, "gate");
+        gateCRServo = hardwareMap.tryGet(CRServo.class, "gate");
+        gateMotor = hardwareMap.tryGet(DcMotor.class, "gate");
 
         // Intake 2: try loading as CRServo OR DcMotor named "intake2"
         intake2Servo = hardwareMap.tryGet(CRServo.class, "intake2");
@@ -115,8 +135,6 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
             intakeServo.setDirection(DcMotorSimple.Direction.FORWARD);
         }
 
-        leftFeeder.setPower(STOP_SPEED);
-        rightFeeder.setPower(STOP_SPEED);
         if (intake2Servo != null) {
             intake2Servo.setPower(STOP_SPEED);
         }
@@ -124,8 +142,6 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
             intake2Motor.setZeroPowerBehavior(BRAKE);
             intake2Motor.setPower(STOP_SPEED);
         }
-
-        leftFeeder.setDirection(DcMotorSimple.Direction.REVERSE);
 
         telemetry.addData("Status", "Initialized");
     }
@@ -135,8 +151,12 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
         telemetry.addData("Status", "Initialized - waiting for START");
         boolean primaryFound = (intakeMotor != null || intakeServo != null);
         boolean intake2Found = (intake2Motor != null || intake2Servo != null);
+        boolean armFound = (armServo != null || armCRServo != null || armMotor != null);
+        boolean gateFound = (gateServo != null || gateCRServo != null || gateMotor != null);
         telemetry.addData("Primary Intake (\"intake\")", primaryFound ? "FOUND" : "NOT FOUND (check config name)");
         telemetry.addData("Intake 2 (\"intake2\")", intake2Found ? "FOUND" : "NOT FOUND (check config name)");
+        telemetry.addData("Arm (\"arm\")", armFound ? "FOUND" : "NOT FOUND (check config name)");
+        telemetry.addData("Gate (\"gate\")", gateFound ? "FOUND" : "NOT FOUND (check config name)");
         telemetry.addData("Launcher Power Config", "%.2f", LAUNCHER_SPEED);
     }
 
@@ -144,15 +164,21 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
     public void start() {
         matchTimer.reset();
         loopTimer.reset();
+        if (armServo != null) {
+            armTargetPosition = Math.min(1.0, armTargetPosition + (10.0 / ARM_SERVO_MAX_DEGREES));
+            armServo.setPosition(armTargetPosition);
+        }
     }
 
     @Override
     public void loop() {
-        mecanumDrive(-gamepad1.left_stick_y, gamepad1.left_stick_x, gamepad1.right_stick_x);
+        // Inverted drive: INTAKE is now the FRONT of the robot
+        mecanumDrive(gamepad1.left_stick_y, -gamepad1.left_stick_x, gamepad1.right_stick_x);
 
         runIntake();
         runShooter();
         runFeeder();
+        runArm();
         runIntake2();
 
         if (gamepad1.dpadUpWasPressed()) {
@@ -170,8 +196,18 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
         isShooterOn = false;
         mecanumDrive(0, 0, 0);
         launcher.setPower(STOP_SPEED);
-        leftFeeder.setPower(STOP_SPEED);
-        rightFeeder.setPower(STOP_SPEED);
+        if (armCRServo != null) {
+            armCRServo.setPower(STOP_SPEED);
+        }
+        if (armMotor != null) {
+            armMotor.setPower(STOP_SPEED);
+        }
+        if (gateCRServo != null) {
+            gateCRServo.setPower(STOP_SPEED);
+        }
+        if (gateMotor != null) {
+            gateMotor.setPower(STOP_SPEED);
+        }
         if (intakeMotor != null) {
             intakeMotor.setPower(STOP_SPEED);
         }
@@ -188,16 +224,19 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
 
     void mecanumDrive(double forward, double strafe, double rotate) {
         final double DEADBAND = 0.05;
-        if (Math.abs(forward) < DEADBAND) forward = 0.0;
-        if (Math.abs(strafe) < DEADBAND) strafe = 0.0;
-        if (Math.abs(rotate) < DEADBAND) rotate = 0.0;
+        double fwd = forward;
+        double str = strafe;
+        double rot = rotate;
+        if (Math.abs(fwd) < DEADBAND) fwd = 0.0;
+        if (Math.abs(str) < DEADBAND) str = 0.0;
+        if (Math.abs(rot) < DEADBAND) rot = 0.0;
 
-        double denominator = Math.max(Math.abs(forward) + Math.abs(strafe) + Math.abs(rotate), 1);
+        double denominator = Math.max(Math.abs(fwd) + Math.abs(str) + Math.abs(rot), 1);
 
-        leftFrontPower = (forward + strafe + rotate) / denominator;
-        rightFrontPower = (forward - strafe - rotate) / denominator;
-        leftBackPower = (forward - strafe + rotate) / denominator;
-        rightBackPower = (forward + strafe - rotate) / denominator;
+        leftFrontPower = (fwd + str + rot) / denominator;
+        rightFrontPower = (fwd - str - rot) / denominator;
+        leftBackPower = (fwd - str + rot) / denominator;
+        rightBackPower = (fwd + str - rot) / denominator;
 
         leftFrontDrive.setPower(leftFrontPower);
         rightFrontDrive.setPower(rightFrontPower);
@@ -238,20 +277,59 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
     }
 
     void runFeeder() {
-        if (gamepad1.right_trigger > 0.1) {
-            leftFeeder.setPower(FULL_SPEED);
-            rightFeeder.setPower(FULL_SPEED);
+        boolean triggerPressed = (gamepad1.right_trigger > 0.1);
+        if (triggerPressed) {
             shotsFired++;
-        } else {
-            leftFeeder.setPower(STOP_SPEED);
-            rightFeeder.setPower(STOP_SPEED);
+        }
+
+        if (gateServo != null) {
+            gateServo.setPosition(triggerPressed ? 0.0 : GATE_DEFAULT_POSITION);
+        } else if (gateCRServo != null) {
+            gateCRServo.setPower(triggerPressed ? -FULL_SPEED : STOP_SPEED); // Reversed direction (-180 / -power)
+        } else if (gateMotor != null) {
+            gateMotor.setPower(triggerPressed ? -FULL_SPEED : STOP_SPEED);
+        }
+    }
+
+    void runArm() {
+        if (armServo != null) {
+            if (gamepad1.dpad_right) {
+                armTargetPosition = Math.min(1.0, armTargetPosition + ARM_SERVO_STEP);
+                armServo.setPosition(armTargetPosition);
+            } else if (gamepad1.dpad_left) {
+                armTargetPosition = Math.max(0.0, armTargetPosition - ARM_SERVO_STEP);
+                armServo.setPosition(armTargetPosition);
+            } else if (gamepad1.dpad_up) {
+                armTargetPosition = ARM_DEFAULT_DEGREE / ARM_SERVO_MAX_DEGREES;
+                armServo.setPosition(armTargetPosition);
+            }
+        } else if (armCRServo != null) {
+            if (gamepad1.dpad_right) {
+                armCRServo.setPower(FULL_SPEED);
+            } else if (gamepad1.dpad_left) {
+                armCRServo.setPower(-FULL_SPEED);
+            } else if (gamepad1.dpad_up) {
+                armCRServo.setPower(-0.5); // Move toward default position in reverse
+            } else {
+                armCRServo.setPower(STOP_SPEED);
+            }
+        } else if (armMotor != null) {
+            if (gamepad1.dpad_right) {
+                armMotor.setPower(FULL_SPEED);
+            } else if (gamepad1.dpad_left) {
+                armMotor.setPower(-FULL_SPEED);
+            } else if (gamepad1.dpad_up) {
+                armMotor.setPower(-0.5); // Move toward default position in reverse
+            } else {
+                armMotor.setPower(STOP_SPEED);
+            }
         }
     }
 
     void runIntake2() {
         if (gamepad1.x) {
             intake2Power = FULL_SPEED;                             // Forward
-        } else if (gamepad1.a || gamepad1.dpad_left || gamepad1.dpad_down) {
+        } else if (gamepad1.a || gamepad1.dpad_down) {
             intake2Power = -FULL_SPEED;                            // Reverse
         } else {
             intake2Power = STOP_SPEED;
@@ -301,7 +379,23 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
         telemetry.addLine("=== LAUNCHER ===");
         telemetry.addData("Shooter Status", isShooterOn ? "RUNNING @ 0.60 (Press B to stop)" : "STOPPED");
         telemetry.addData("Launcher Power", "%.2f", launcher.getPower());
-        telemetry.addData("Feeders (L / R)", "%.1f / %.1f", leftFeeder.getPower(), rightFeeder.getPower());
+        String armStatus = "NOT CONFIGURED";
+        if (armServo != null) {
+            armStatus = String.format("%.2f (%.1f°)", armTargetPosition, armTargetPosition * ARM_SERVO_MAX_DEGREES);
+        } else if (armCRServo != null) {
+            armStatus = String.format("%.1f (CR)", armCRServo.getPower());
+        } else if (armMotor != null) {
+            armStatus = String.format("%.1f (Mot)", armMotor.getPower());
+        }
+        String gateStatus = "NOT CONFIGURED";
+        if (gateServo != null) {
+            gateStatus = "Servo (Rev)";
+        } else if (gateCRServo != null) {
+            gateStatus = String.format("%.1f (CR Rev)", gateCRServo.getPower());
+        } else if (gateMotor != null) {
+            gateStatus = String.format("%.1f (Mot Rev)", gateMotor.getPower());
+        }
+        telemetry.addData("Arm / Gate", "%s / %s", armStatus, gateStatus);
 
         telemetry.addLine("=== INTAKES ===");
         boolean primaryFound = (intakeMotor != null || intakeServo != null);
@@ -311,7 +405,7 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
 
         telemetry.addLine("=== CONTROLS ===");
         telemetry.addLine("LT=intake  LB=intake out  RB/Y=shooter (0.60 speed)  B=stop shooter  RT=feeder");
-        telemetry.addLine("X=intake2 fwd  A/DpadLeft=intake2 rev");
+        telemetry.addLine("X=intake2 fwd  A/DpadDown=intake2 rev  DPad Right=Arm Up  DPad Left=Arm Down  DPad Up=Arm Default (10°)");
         telemetry.addData("Loop Time", "%.0f ms", loopTimer.milliseconds());
         loopTimer.reset();
     }
