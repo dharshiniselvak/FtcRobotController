@@ -43,16 +43,32 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
     private Servo armServo = null;
     private CRServo armCRServo = null;
     private DcMotor armMotor = null;
-    final double ARM_DEFAULT_DEGREE = 10.0; // 10 degrees less than previous 10.0
+    // ---- ARM TUNING ----
+    // Servo: higher degrees = arm UP (DPad Right raises it).
     final double ARM_SERVO_MAX_DEGREES = 180.0; // Standard 180 servo (adjustable if 300)
-    double armTargetPosition = ARM_DEFAULT_DEGREE / ARM_SERVO_MAX_DEGREES;
+    final double ARM_DEFAULT_DEGREE = 40.0;     // Rest position: lifted a little off the ground (was 10 = on the ground)
+    final double ARM_MIN_DEGREE = 25.0;         // Arm will never go lower than this, so it can't drop to the ground
     final double ARM_SERVO_STEP = 0.01;
+    double armTargetPosition = ARM_DEFAULT_DEGREE / ARM_SERVO_MAX_DEGREES;
+
+    // Motor: positive ticks = arm UP. Encoder is zeroed at INIT (arm resting on the ground).
+    final int ARM_MOTOR_LIFT_TICKS = 80;   // Rest position: lifted a little off the ground
+    final int ARM_MOTOR_MIN_TICKS = 40;    // Never go below this (keeps the arm off the ground)
+    final int ARM_MOTOR_STEP_TICKS = 5;    // How much DPad Right/Left moves the arm each loop
+    final double ARM_MOTOR_HOLD_POWER = 0.6;
+    int armMotorTarget = ARM_MOTOR_LIFT_TICKS;
+
+    // CR servo: a small upward power when idle so gravity doesn't pull the arm down
+    final double ARM_CR_HOLD_POWER = 0.15;
 
     // Gate support (handles Servo, CRServo, or DcMotor named "gate")
     private Servo gateServo = null;
     private CRServo gateCRServo = null;
     private DcMotor gateMotor = null;
-    final double GATE_DEFAULT_POSITION = 1.0 - (10.0 / 180.0); // 10 degrees less than 1.0 (170°)
+    // Gate rest position. Was 170°; moved a little DOWN to 160°.
+    // To move it further down, make GATE_DEFAULT_DEGREE smaller (e.g. 155). To move it back up, make it bigger.
+    final double GATE_DEFAULT_DEGREE = 160.0;
+    final double GATE_DEFAULT_POSITION = GATE_DEFAULT_DEGREE / 180.0;
 
     // Intake 2 support (handles both Motor OR Servo named "intake2")
     private CRServo intake2Servo = null;
@@ -143,6 +159,12 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
             intake2Motor.setPower(STOP_SPEED);
         }
 
+        // Arm motor: brake + zero the encoder with the arm resting on the ground
+        if (armMotor != null) {
+            armMotor.setZeroPowerBehavior(BRAKE);
+            armMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        }
+
         telemetry.addData("Status", "Initialized");
     }
 
@@ -164,9 +186,16 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
     public void start() {
         matchTimer.reset();
         loopTimer.reset();
+        // Lift the arm a little off the ground as soon as the match starts
         if (armServo != null) {
-            armTargetPosition = Math.min(1.0, armTargetPosition + (10.0 / ARM_SERVO_MAX_DEGREES));
+            armTargetPosition = ARM_DEFAULT_DEGREE / ARM_SERVO_MAX_DEGREES;
             armServo.setPosition(armTargetPosition);
+        }
+        if (armMotor != null) {
+            armMotorTarget = ARM_MOTOR_LIFT_TICKS;
+            armMotor.setTargetPosition(armMotorTarget);
+            armMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+            armMotor.setPower(ARM_MOTOR_HOLD_POWER);
         }
     }
 
@@ -293,36 +322,38 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
 
     void runArm() {
         if (armServo != null) {
+            double minPos = ARM_MIN_DEGREE / ARM_SERVO_MAX_DEGREES;
             if (gamepad1.dpad_right) {
-                armTargetPosition = Math.min(1.0, armTargetPosition + ARM_SERVO_STEP);
-                armServo.setPosition(armTargetPosition);
+                armTargetPosition = armTargetPosition + ARM_SERVO_STEP;   // Up
             } else if (gamepad1.dpad_left) {
-                armTargetPosition = Math.max(0.0, armTargetPosition - ARM_SERVO_STEP);
-                armServo.setPosition(armTargetPosition);
+                armTargetPosition = armTargetPosition - ARM_SERVO_STEP;   // Down (but not to the ground)
             } else if (gamepad1.dpad_up) {
-                armTargetPosition = ARM_DEFAULT_DEGREE / ARM_SERVO_MAX_DEGREES;
-                armServo.setPosition(armTargetPosition);
+                armTargetPosition = ARM_DEFAULT_DEGREE / ARM_SERVO_MAX_DEGREES; // Back to lifted rest position
             }
+            armTargetPosition = Math.max(minPos, Math.min(1.0, armTargetPosition));
+            armServo.setPosition(armTargetPosition); // Send every loop so the arm always holds its spot
         } else if (armCRServo != null) {
             if (gamepad1.dpad_right) {
-                armCRServo.setPower(FULL_SPEED);
+                armCRServo.setPower(FULL_SPEED);          // Up
             } else if (gamepad1.dpad_left) {
-                armCRServo.setPower(-FULL_SPEED);
+                armCRServo.setPower(-0.5);                // Down, slower
             } else if (gamepad1.dpad_up) {
-                armCRServo.setPower(-0.5); // Move toward default position in reverse
+                armCRServo.setPower(0.5);                 // Lift a little
             } else {
-                armCRServo.setPower(STOP_SPEED);
+                armCRServo.setPower(ARM_CR_HOLD_POWER);   // Hold against gravity instead of falling
             }
         } else if (armMotor != null) {
             if (gamepad1.dpad_right) {
-                armMotor.setPower(FULL_SPEED);
+                armMotorTarget += ARM_MOTOR_STEP_TICKS;   // Up
             } else if (gamepad1.dpad_left) {
-                armMotor.setPower(-FULL_SPEED);
+                armMotorTarget -= ARM_MOTOR_STEP_TICKS;   // Down (but not to the ground)
             } else if (gamepad1.dpad_up) {
-                armMotor.setPower(-0.5); // Move toward default position in reverse
-            } else {
-                armMotor.setPower(STOP_SPEED);
+                armMotorTarget = ARM_MOTOR_LIFT_TICKS;    // Back to lifted rest position
             }
+            armMotorTarget = Math.max(ARM_MOTOR_MIN_TICKS, armMotorTarget);
+            armMotor.setTargetPosition(armMotorTarget);
+            armMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+            armMotor.setPower(ARM_MOTOR_HOLD_POWER);      // Actively holds the arm up
         }
     }
 
@@ -385,7 +416,7 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
         } else if (armCRServo != null) {
             armStatus = String.format("%.1f (CR)", armCRServo.getPower());
         } else if (armMotor != null) {
-            armStatus = String.format("%.1f (Mot)", armMotor.getPower());
+            armStatus = String.format("%d / %d ticks (Mot)", armMotor.getCurrentPosition(), armMotorTarget);
         }
         String gateStatus = "NOT CONFIGURED";
         if (gateServo != null) {
@@ -405,7 +436,7 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
 
         telemetry.addLine("=== CONTROLS ===");
         telemetry.addLine("LT=intake  LB=intake out  RB/Y=shooter (0.60 speed)  B=stop shooter  RT=feeder");
-        telemetry.addLine("X=intake2 fwd  A/DpadDown=intake2 rev  DPad Right=Arm Up  DPad Left=Arm Down  DPad Up=Arm Default (10°)");
+        telemetry.addLine("X=intake2 fwd  A/DpadDown=intake2 rev  DPad Right=Arm Up  DPad Left=Arm Down  DPad Up=Arm Rest (lifted)");
         telemetry.addData("Loop Time", "%.0f ms", loopTimer.milliseconds());
         loopTimer.reset();
     }
