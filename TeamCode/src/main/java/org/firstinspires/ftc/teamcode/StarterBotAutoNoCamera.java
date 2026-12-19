@@ -95,6 +95,10 @@ public class StarterBotAutoNoCamera extends OpMode {
         launcher = hardwareMap.get(DcMotorEx.class, "launcher");
 
         armServo = hardwareMap.tryGet(Servo.class, "arm");
+        if (armServo != null) {
+            // Arm direction flipped: 1.00 was fully DOWN on this robot, so "up" is now the other end
+            armServo.setDirection(Servo.Direction.REVERSE);
+        }
         armCRServo = hardwareMap.tryGet(CRServo.class, "arm");
         armMotor = hardwareMap.tryGet(DcMotor.class, "arm");
 
