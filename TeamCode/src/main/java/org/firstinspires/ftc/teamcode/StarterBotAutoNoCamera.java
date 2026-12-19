@@ -32,7 +32,7 @@ import static com.qualcomm.robotcore.hardware.DcMotor.ZeroPowerBehavior.BRAKE;
 @Autonomous(name = "StarterBotAutoNoCamera", group = "BIOBUZZ", preselectTeleOp = "StarterBotTeleopMecanumsNew")
 public class StarterBotAutoNoCamera extends OpMode {
 
-    final String CODE_VERSION = "v8 Dec-19 arm straight-up";
+    final String CODE_VERSION = "v9 Dec-19 arm UP 0.90 LOW 0.60";
     // ---------------- AUTO TUNING ----------------
     final double DRIVE_SPEED = 0.4;
     final double DRIVE_OFF_WALL_TIME = 1.0;   // seconds driving forward off the wall
@@ -58,7 +58,7 @@ public class StarterBotAutoNoCamera extends OpMode {
     // Arm (same as TeleOp): rest position off the floor
     final double ARM_SERVO_MAX_DEGREES = 300.0;   // goBILDA Dual Mode Torque servo
     final double ARM_DEFAULT_DEGREE = 150.0;     // servo 0.50, same as TeleOp
-    final double ARM_UP_DEGREE = 180.0;          // STRAIGHT UP = servo 0.60, same as TeleOp
+    final double ARM_UP_DEGREE = 270.0;          // UP = servo 0.90, same as TeleOp
     final int ARM_MOTOR_LIFT_TICKS = 80;
     final double ARM_MOTOR_HOLD_POWER = 0.6;
     final double ARM_CR_HOLD_POWER = 0.15;

@@ -43,13 +43,13 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
     private Servo armServo = null;
     private CRServo armCRServo = null;
     private DcMotor armMotor = null;
-    final String CODE_VERSION = "v8 Dec-19 arm straight-up";
+    final String CODE_VERSION = "v9 Dec-19 arm UP 0.90 LOW 0.60";
     // ---- ARM TUNING ----
     // Servo: higher degrees = arm UP (DPad Right raises it).
     final double ARM_SERVO_MAX_DEGREES = 300.0; // goBILDA Dual Mode Torque servo = 300 degrees
     final double ARM_DEFAULT_DEGREE = 150.0;    // Rest position = servo 0.50 (0.22 was on the floor). Raise number = arm higher
-    final double ARM_MIN_DEGREE = 90.0;         // LOWEST the D-pad can take it = servo 0.30 (0.22 is on the floor)
-    final double ARM_UP_DEGREE = 180.0;         // STRAIGHT UP (90 deg) = servo 0.60. INIT/START go here; D-pad can't go past it
+    final double ARM_MIN_DEGREE = 180.0;        // LOWEST the D-pad can take it = servo 0.60
+    final double ARM_UP_DEGREE = 270.0;         // UP = servo 0.90. INIT/START go here; D-pad can't go past it
     final double ARM_SERVO_STEP = 0.01;
     double armTargetPosition = ARM_DEFAULT_DEGREE / ARM_SERVO_MAX_DEGREES;
 
