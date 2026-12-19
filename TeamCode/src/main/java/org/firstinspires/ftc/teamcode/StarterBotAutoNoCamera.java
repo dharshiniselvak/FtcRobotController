@@ -57,6 +57,7 @@ public class StarterBotAutoNoCamera extends OpMode {
     // Arm (same as TeleOp): rest position off the floor
     final double ARM_SERVO_MAX_DEGREES = 300.0;   // goBILDA Dual Mode Torque servo
     final double ARM_DEFAULT_DEGREE = 150.0;     // servo 0.50, same as TeleOp
+    final double ARM_UP_DEGREE = 300.0;          // FULLY UP = servo 1.00, same as TeleOp (INIT and during auto)
     final int ARM_MOTOR_LIFT_TICKS = 80;
     final double ARM_MOTOR_HOLD_POWER = 0.6;
     final double ARM_CR_HOLD_POWER = 0.15;
@@ -139,7 +140,7 @@ public class StarterBotAutoNoCamera extends OpMode {
         stopAll();
         // Hold the arm UP from INIT (servo goes limp and falls if nothing is sent until START)
         if (armServo != null) {
-            armServo.setPosition(ARM_DEFAULT_DEGREE / ARM_SERVO_MAX_DEGREES);
+            armServo.setPosition(ARM_UP_DEGREE / ARM_SERVO_MAX_DEGREES);
         }
         if (armCRServo != null) {
             armCRServo.setPower(ARM_CR_HOLD_POWER);
@@ -157,7 +158,7 @@ public class StarterBotAutoNoCamera extends OpMode {
         telemetry.addData("Status", "Waiting for START");
         // Keep sending the arm's rest position during INIT so it never drops to the floor
         if (armServo != null) {
-            armServo.setPosition(ARM_DEFAULT_DEGREE / ARM_SERVO_MAX_DEGREES);
+            armServo.setPosition(ARM_UP_DEGREE / ARM_SERVO_MAX_DEGREES);
             telemetry.addData("Arm INIT position", "%.2f", armServo.getPosition());
         } else if (armCRServo != null) {
             armCRServo.setPower(ARM_CR_HOLD_POWER);
@@ -260,7 +261,7 @@ public class StarterBotAutoNoCamera extends OpMode {
 
     void holdArmUp() {
         if (armServo != null) {
-            armServo.setPosition(ARM_DEFAULT_DEGREE / ARM_SERVO_MAX_DEGREES);
+            armServo.setPosition(ARM_UP_DEGREE / ARM_SERVO_MAX_DEGREES);
         } else if (armCRServo != null) {
             armCRServo.setPower(ARM_CR_HOLD_POWER);
         } else if (armMotor != null) {

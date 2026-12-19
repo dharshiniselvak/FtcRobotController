@@ -48,6 +48,7 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
     final double ARM_SERVO_MAX_DEGREES = 300.0; // goBILDA Dual Mode Torque servo = 300 degrees
     final double ARM_DEFAULT_DEGREE = 150.0;    // Rest position = servo 0.50 (0.22 was on the floor). Raise number = arm higher
     final double ARM_MIN_DEGREE = 90.0;         // Lowest allowed = servo 0.30, so D-pad Left can't put it on the floor
+    final double ARM_UP_DEGREE = 300.0;         // FULLY UP = servo 1.00. Used on INIT, START and D-pad Up. Lower this if it goes too far
     final double ARM_SERVO_STEP = 0.01;
     double armTargetPosition = ARM_DEFAULT_DEGREE / ARM_SERVO_MAX_DEGREES;
 
@@ -161,8 +162,8 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
 
         // Hold the arm UP from INIT so it doesn't go limp and fall before START
         if (armServo != null) {
-            armTargetPosition = ARM_DEFAULT_DEGREE / ARM_SERVO_MAX_DEGREES;
-            armServo.setPosition(armTargetPosition);   // rest position right away at INIT
+            armTargetPosition = ARM_UP_DEGREE / ARM_SERVO_MAX_DEGREES;
+            armServo.setPosition(armTargetPosition);   // fully up right away at INIT
         }
         if (armCRServo != null) {
             armCRServo.setPower(ARM_CR_HOLD_POWER);
@@ -192,10 +193,10 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
         telemetry.addData("Gate (\"gate\")", gateFound ? "FOUND" : "NOT FOUND (check config name)");
         telemetry.addData("Launcher Power Config", "%.2f", LAUNCHER_SPEED);
 
-        // Keep sending the arm's rest position the whole time we're in INIT,
+        // Keep the arm FULLY UP the whole time we're in INIT,
         // so it holds up and never drops to the floor before START
         if (armServo != null) {
-            armTargetPosition = ARM_DEFAULT_DEGREE / ARM_SERVO_MAX_DEGREES;
+            armTargetPosition = ARM_UP_DEGREE / ARM_SERVO_MAX_DEGREES;
             armServo.setPosition(armTargetPosition);
             telemetry.addData("Arm INIT position", "%.2f (should be %.2f)", armServo.getPosition(), armTargetPosition);
         } else if (armCRServo != null) {
@@ -210,7 +211,7 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
         loopTimer.reset();
         // Lift the arm a little off the ground as soon as the match starts
         if (armServo != null) {
-            armTargetPosition = ARM_DEFAULT_DEGREE / ARM_SERVO_MAX_DEGREES;
+            armTargetPosition = ARM_UP_DEGREE / ARM_SERVO_MAX_DEGREES;
             armServo.setPosition(armTargetPosition);
         }
         if (armMotor != null) {
@@ -355,7 +356,7 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
             } else if (gamepad1.dpad_left) {
                 armTargetPosition = armTargetPosition - ARM_SERVO_STEP;   // Down (but not to the ground)
             } else if (gamepad1.dpad_up) {
-                armTargetPosition = ARM_DEFAULT_DEGREE / ARM_SERVO_MAX_DEGREES; // Back to lifted rest position
+                armTargetPosition = ARM_UP_DEGREE / ARM_SERVO_MAX_DEGREES; // Back to fully up
             }
             armTargetPosition = Math.max(minPos, Math.min(1.0, armTargetPosition));
             armServo.setPosition(armTargetPosition); // Send every loop so the arm always holds its spot
@@ -463,7 +464,7 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
 
         telemetry.addLine("=== CONTROLS ===");
         telemetry.addLine("LT=intake  LB=intake out  RB/Y=shooter (0.60 speed)  B=stop shooter  RT=feeder");
-        telemetry.addLine("X=intake2 fwd  A/DpadDown=intake2 rev  DPad Right=Arm Up  DPad Left=Arm Down  DPad Up=Arm Rest (lifted)");
+        telemetry.addLine("X=intake2 fwd  A/DpadDown=intake2 rev  DPad Right=Arm Up  DPad Left=Arm Down  DPad Up=Arm Fully Up");
         telemetry.addData("Loop Time", "%.0f ms", loopTimer.milliseconds());
         loopTimer.reset();
     }
