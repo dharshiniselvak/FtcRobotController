@@ -45,9 +45,9 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
     private DcMotor armMotor = null;
     // ---- ARM TUNING ----
     // Servo: higher degrees = arm UP (DPad Right raises it).
-    final double ARM_SERVO_MAX_DEGREES = 180.0; // Standard 180 servo (adjustable if 300)
-    final double ARM_DEFAULT_DEGREE = 40.0;     // Rest position: lifted a little off the ground (was 10 = on the ground)
-    final double ARM_MIN_DEGREE = 25.0;         // Arm will never go lower than this, so it can't drop to the ground
+    final double ARM_SERVO_MAX_DEGREES = 300.0; // goBILDA Dual Mode Torque servo = 300 degrees
+    final double ARM_DEFAULT_DEGREE = 150.0;    // Rest position = servo 0.50 (0.22 was on the floor). Raise number = arm higher
+    final double ARM_MIN_DEGREE = 90.0;         // Lowest allowed = servo 0.30, so D-pad Left can't put it on the floor
     final double ARM_SERVO_STEP = 0.01;
     double armTargetPosition = ARM_DEFAULT_DEGREE / ARM_SERVO_MAX_DEGREES;
 
@@ -162,7 +162,7 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
         // Hold the arm UP from INIT so it doesn't go limp and fall before START
         if (armServo != null) {
             armTargetPosition = ARM_DEFAULT_DEGREE / ARM_SERVO_MAX_DEGREES;
-            armServo.setPosition(armTargetPosition);   // 40 degrees right away at INIT
+            armServo.setPosition(armTargetPosition);   // rest position right away at INIT
         }
         if (armCRServo != null) {
             armCRServo.setPower(ARM_CR_HOLD_POWER);
@@ -236,7 +236,7 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
         isShooterOn = false;
         mecanumDrive(0, 0, 0);
         launcher.setPower(STOP_SPEED);
-        // Send the arm back to its 40 degree rest position on STOP
+        // Send the arm back to its rest position on STOP
         if (armServo != null) {
             armTargetPosition = ARM_DEFAULT_DEGREE / ARM_SERVO_MAX_DEGREES;
             armServo.setPosition(armTargetPosition);
