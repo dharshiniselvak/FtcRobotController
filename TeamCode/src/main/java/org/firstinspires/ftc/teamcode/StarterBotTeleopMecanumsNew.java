@@ -191,6 +191,17 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
         telemetry.addData("Arm (\"arm\")", armFound ? "FOUND" : "NOT FOUND (check config name)");
         telemetry.addData("Gate (\"gate\")", gateFound ? "FOUND" : "NOT FOUND (check config name)");
         telemetry.addData("Launcher Power Config", "%.2f", LAUNCHER_SPEED);
+
+        // Keep sending the arm's rest position the whole time we're in INIT,
+        // so it holds up and never drops to the floor before START
+        if (armServo != null) {
+            armTargetPosition = ARM_DEFAULT_DEGREE / ARM_SERVO_MAX_DEGREES;
+            armServo.setPosition(armTargetPosition);
+            telemetry.addData("Arm INIT position", "%.2f (should be %.2f)", armServo.getPosition(), armTargetPosition);
+        } else if (armCRServo != null) {
+            armCRServo.setPower(ARM_CR_HOLD_POWER);
+            telemetry.addData("Arm INIT", "CR servo config - set port to \"Servo\" for position hold");
+        }
     }
 
     @Override

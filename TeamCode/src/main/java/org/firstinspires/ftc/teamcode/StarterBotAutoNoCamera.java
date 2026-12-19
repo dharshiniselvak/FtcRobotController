@@ -155,6 +155,13 @@ public class StarterBotAutoNoCamera extends OpMode {
     @Override
     public void init_loop() {
         telemetry.addData("Status", "Waiting for START");
+        // Keep sending the arm's rest position during INIT so it never drops to the floor
+        if (armServo != null) {
+            armServo.setPosition(ARM_DEFAULT_DEGREE / ARM_SERVO_MAX_DEGREES);
+            telemetry.addData("Arm INIT position", "%.2f", armServo.getPosition());
+        } else if (armCRServo != null) {
+            armCRServo.setPower(ARM_CR_HOLD_POWER);
+        }
         telemetry.addData("Arm", (armServo != null || armCRServo != null || armMotor != null) ? "FOUND" : "not found");
         telemetry.addData("Gate", (gateServo != null || gateCRServo != null || gateMotor != null) ? "FOUND" : "not found");
         telemetry.addData("Intake", (intakeMotor != null || intakeServo != null) ? "FOUND" : "not found");
