@@ -43,6 +43,7 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
     private Servo armServo = null;
     private CRServo armCRServo = null;
     private DcMotor armMotor = null;
+    final String CODE_VERSION = "v8 Dec-19 arm straight-up";
     // ---- ARM TUNING ----
     // Servo: higher degrees = arm UP (DPad Right raises it).
     final double ARM_SERVO_MAX_DEGREES = 300.0; // goBILDA Dual Mode Torque servo = 300 degrees
@@ -183,6 +184,8 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
     @Override
     public void init_loop() {
         telemetry.addData("Status", "Initialized - waiting for START");
+        telemetry.addData("CODE VERSION", CODE_VERSION);
+        telemetry.addData("Arm settings", "UP=%.2f  LOWEST=%.2f  (servo 0-1)", ARM_UP_DEGREE / ARM_SERVO_MAX_DEGREES, ARM_MIN_DEGREE / ARM_SERVO_MAX_DEGREES);
         boolean primaryFound = (intakeMotor != null || intakeServo != null);
         boolean intake2Found = (intake2Motor != null || intake2Servo != null);
         boolean armFound = (armServo != null || armCRServo != null || armMotor != null);
@@ -462,6 +465,8 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
         telemetry.addData("Primary Intake (\"intake\")", primaryFound ? String.format("%.2f", intakePower) : "NOT CONFIGURED!");
         telemetry.addData("Intake 2 (\"intake2\")", intake2Found ? String.format("%.2f (X=Fwd, A/DpadLeft=Rev)", intake2Power) : "NOT CONFIGURED!");
 
+        telemetry.addData("CODE VERSION", CODE_VERSION);
+        telemetry.addData("Arm settings", "UP=%.2f  LOWEST=%.2f  (servo 0-1)", ARM_UP_DEGREE / ARM_SERVO_MAX_DEGREES, ARM_MIN_DEGREE / ARM_SERVO_MAX_DEGREES);
         telemetry.addLine("=== CONTROLS ===");
         telemetry.addLine("LT=intake  LB=intake out  RB/Y=shooter (0.60 speed)  B=stop shooter  RT=feeder");
         telemetry.addLine("X=intake2 fwd  A/DpadDown=intake2 rev  DPad Right=Arm Up  DPad Left=Arm Down  DPad Up=Arm straight up");

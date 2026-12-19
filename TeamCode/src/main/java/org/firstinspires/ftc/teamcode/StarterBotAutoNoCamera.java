@@ -32,6 +32,7 @@ import static com.qualcomm.robotcore.hardware.DcMotor.ZeroPowerBehavior.BRAKE;
 @Autonomous(name = "StarterBotAutoNoCamera", group = "BIOBUZZ", preselectTeleOp = "StarterBotTeleopMecanumsNew")
 public class StarterBotAutoNoCamera extends OpMode {
 
+    final String CODE_VERSION = "v8 Dec-19 arm straight-up";
     // ---------------- AUTO TUNING ----------------
     final double DRIVE_SPEED = 0.4;
     final double DRIVE_OFF_WALL_TIME = 1.0;   // seconds driving forward off the wall
@@ -156,6 +157,8 @@ public class StarterBotAutoNoCamera extends OpMode {
     @Override
     public void init_loop() {
         telemetry.addData("Status", "Waiting for START");
+        telemetry.addData("CODE VERSION", CODE_VERSION);
+        telemetry.addData("Arm UP position", "%.2f", ARM_UP_DEGREE / ARM_SERVO_MAX_DEGREES);
         // Keep sending the arm's rest position during INIT so it never drops to the floor
         if (armServo != null) {
             armServo.setPosition(ARM_UP_DEGREE / ARM_SERVO_MAX_DEGREES);
@@ -243,6 +246,8 @@ public class StarterBotAutoNoCamera extends OpMode {
                 break;
         }
 
+        telemetry.addData("CODE VERSION", CODE_VERSION);
+        telemetry.addData("Arm UP position", "%.2f", ARM_UP_DEGREE / ARM_SERVO_MAX_DEGREES);
         telemetry.addData("Auto State", state);
         telemetry.addData("Shots", "%d / %d", shotsFired, TOTAL_SHOTS);
         telemetry.addData("Time", "%.1f / 30.0 s", autoTimer.seconds());
