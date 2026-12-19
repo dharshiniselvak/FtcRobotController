@@ -54,9 +54,9 @@ public class StarterBotAutoNoCamera extends OpMode {
     final double GATE_DEFAULT_POSITION = GATE_DEFAULT_DEGREE / 180.0;
     final double GATE_OPEN_POSITION = 0.0;
 
-    // Arm (same as TeleOp): lifted a little off the ground
-    final double ARM_SERVO_MAX_DEGREES = 180.0;
-    final double ARM_DEFAULT_DEGREE = 40.0;
+    // Arm (same as TeleOp): rest position off the floor
+    final double ARM_SERVO_MAX_DEGREES = 300.0;   // goBILDA Dual Mode Torque servo
+    final double ARM_DEFAULT_DEGREE = 150.0;     // servo 0.50, same as TeleOp
     final int ARM_MOTOR_LIFT_TICKS = 80;
     final double ARM_MOTOR_HOLD_POWER = 0.6;
     final double ARM_CR_HOLD_POWER = 0.15;
@@ -243,7 +243,7 @@ public class StarterBotAutoNoCamera extends OpMode {
     @Override
     public void stop() {
         stopAll();
-        // Send the arm back to its 40 degree rest position on STOP
+        // Send the arm back to its rest position on STOP
         if (armServo != null) armServo.setPosition(ARM_DEFAULT_DEGREE / ARM_SERVO_MAX_DEGREES);
         if (armMotor != null) armMotor.setPower(STOP_SPEED);
         if (armCRServo != null) armCRServo.setPower(STOP_SPEED);
