@@ -57,7 +57,7 @@ public class StarterBotAutoNoCamera extends OpMode {
     // Arm (same as TeleOp): rest position off the floor
     final double ARM_SERVO_MAX_DEGREES = 300.0;   // goBILDA Dual Mode Torque servo
     final double ARM_DEFAULT_DEGREE = 150.0;     // servo 0.50, same as TeleOp
-    final double ARM_UP_DEGREE = 300.0;          // FULLY UP = servo 1.00, same as TeleOp (INIT and during auto)
+    final double ARM_UP_DEGREE = 180.0;          // STRAIGHT UP = servo 0.60, same as TeleOp
     final int ARM_MOTOR_LIFT_TICKS = 80;
     final double ARM_MOTOR_HOLD_POWER = 0.6;
     final double ARM_CR_HOLD_POWER = 0.15;
@@ -95,10 +95,6 @@ public class StarterBotAutoNoCamera extends OpMode {
         launcher = hardwareMap.get(DcMotorEx.class, "launcher");
 
         armServo = hardwareMap.tryGet(Servo.class, "arm");
-        if (armServo != null) {
-            // Arm direction flipped: 1.00 was fully DOWN on this robot, so "up" is now the other end
-            armServo.setDirection(Servo.Direction.REVERSE);
-        }
         armCRServo = hardwareMap.tryGet(CRServo.class, "arm");
         armMotor = hardwareMap.tryGet(DcMotor.class, "arm");
 
