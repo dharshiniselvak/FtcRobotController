@@ -43,14 +43,16 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
     private Servo armServo = null;
     private CRServo armCRServo = null;
     private DcMotor armMotor = null;
-    final String CODE_VERSION = "v12 arm UP 180 DOWN 20";
+    final String CODE_VERSION = "v13 arm PLAY/UP 20 DOWN 150";
     // ---- ARM TUNING ----
     // Assumes the positional goBILDA servo's usable range is 300 degrees.
     final double ARM_SERVO_MAX_DEGREES = 300.0;
-    final double ARM_DEFAULT_DEGREE = 20.0;
-    final double ARM_MIN_DEGREE = 20.0;
-    final double ARM_UP_DEGREE = 180.0;
-    final double ARM_DOWN_DEGREE = 20.0;
+    // On this robot a BIGGER number moves the arm DOWN (toward the front floor).
+    // 20 deg (servo 0.07) = play position (arm up). 180 deg (servo 0.60) = arm ON THE GROUND.
+    final double ARM_DEFAULT_DEGREE = 20.0;   // Play position: INIT, START, STOP
+    final double ARM_MIN_DEGREE = 20.0;       // Highest the arm goes (never past play position)
+    final double ARM_UP_DEGREE = 20.0;        // D-pad UP -> back to play position
+    final double ARM_DOWN_DEGREE = 150.0;     // D-pad LEFT -> down, but stays above the ground (180 hit the ground)
     double armTargetPosition = ARM_DEFAULT_DEGREE / ARM_SERVO_MAX_DEGREES;
 
     // Motor: positive ticks = arm UP. Encoder is zeroed at INIT (arm resting on the ground).
@@ -354,8 +356,8 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
 
     void runArm() {
         if (armServo != null) {
-            // D-pad UP: command 180 degrees.
-            // D-pad LEFT: command 20 degrees.
+            // D-pad UP: back up to the play position (20 degrees).
+            // D-pad LEFT: down to 150 degrees, above the ground.
             // With neither pressed, hold the last commanded position.
             if (gamepad1.dpad_up) {
                 armTargetPosition = ARM_UP_DEGREE / ARM_SERVO_MAX_DEGREES;
@@ -363,10 +365,9 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
                 armTargetPosition = ARM_DOWN_DEGREE / ARM_SERVO_MAX_DEGREES;
             }
 
-            // Clamp the commanded angle so it can never be below 20 degrees
-            // or above 180 degrees.
+            // Clamp: never higher than the play position, never lower than ARM_DOWN_DEGREE (keeps it off the ground)
             double minPosition = ARM_MIN_DEGREE / ARM_SERVO_MAX_DEGREES;
-            double maxPosition = ARM_UP_DEGREE / ARM_SERVO_MAX_DEGREES;
+            double maxPosition = ARM_DOWN_DEGREE / ARM_SERVO_MAX_DEGREES;
             armTargetPosition = Math.max(minPosition,
                     Math.min(maxPosition, armTargetPosition));
 
@@ -475,7 +476,7 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
         telemetry.addData("Arm settings", "UP=%.2f  DOWN=%.2f  (servo 0-1)", ARM_UP_DEGREE / ARM_SERVO_MAX_DEGREES, ARM_DOWN_DEGREE / ARM_SERVO_MAX_DEGREES);
         telemetry.addLine("=== CONTROLS ===");
         telemetry.addLine("LT=intake  LB=intake out  RB/Y=shooter (0.60 speed)  B=stop shooter  RT=feeder");
-        telemetry.addLine("X=intake2 fwd  A/DpadDown=intake2 rev  DPad Up=Arm 180 deg  DPad Left=Arm 20 deg");
+        telemetry.addLine("X=intake2 fwd  A/DpadDown=intake2 rev  DPad Up=Arm UP (play)  DPad Left=Arm DOWN (above ground)");
         telemetry.addData("Loop Time", "%.0f ms", loopTimer.milliseconds());
         loopTimer.reset();
     }
