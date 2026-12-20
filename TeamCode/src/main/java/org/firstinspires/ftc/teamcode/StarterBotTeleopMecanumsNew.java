@@ -43,7 +43,7 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
     private Servo armServo = null;
     private CRServo armCRServo = null;
     private DcMotor armMotor = null;
-    final String CODE_VERSION = "v15 arm PLAY/UP 20 DOWN 120";
+    final String CODE_VERSION = "v16 arm DpadUp=UP DpadDown=DOWN 120";
     // ---- ARM TUNING ----
     // Assumes the positional goBILDA servo's usable range is 300 degrees.
     final double ARM_SERVO_MAX_DEGREES = 300.0;
@@ -52,7 +52,7 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
     final double ARM_DEFAULT_DEGREE = 20.0;   // Play position: INIT, START, STOP
     final double ARM_MIN_DEGREE = 20.0;       // Highest the arm goes (never past play position)
     final double ARM_UP_DEGREE = 20.0;        // D-pad UP -> back to play position
-    final double ARM_DOWN_DEGREE = 120.0;     // D-pad LEFT -> down, above the ground (100 too high; 150 and 180 hit the ground). Smaller = stops higher
+    final double ARM_DOWN_DEGREE = 120.0;     // D-pad DOWN -> down, above the ground (100 too high; 150 and 180 hit the ground). Smaller = stops higher
     double armTargetPosition = ARM_DEFAULT_DEGREE / ARM_SERVO_MAX_DEGREES;
 
     // Motor: positive ticks = arm UP. Encoder is zeroed at INIT (arm resting on the ground).
@@ -357,11 +357,11 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
     void runArm() {
         if (armServo != null) {
             // D-pad UP: back up to the play position (20 degrees).
-            // D-pad LEFT: down to ARM_DOWN_DEGREE (120), above the ground.
+            // D-pad DOWN: down to ARM_DOWN_DEGREE (120), above the ground.
             // With neither pressed, hold the last commanded position.
             if (gamepad1.dpad_up) {
                 armTargetPosition = ARM_UP_DEGREE / ARM_SERVO_MAX_DEGREES;
-            } else if (gamepad1.dpad_left) {
+            } else if (gamepad1.dpad_down) {
                 armTargetPosition = ARM_DOWN_DEGREE / ARM_SERVO_MAX_DEGREES;
             }
 
@@ -376,7 +376,7 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
             // A CRServo cannot move to or hold an exact angle.
             if (gamepad1.dpad_up) {
                 armCRServo.setPower(FULL_SPEED);
-            } else if (gamepad1.dpad_left) {
+            } else if (gamepad1.dpad_down) {
                 armCRServo.setPower(-FULL_SPEED);
             } else {
                 armCRServo.setPower(ARM_CR_HOLD_POWER);
@@ -385,7 +385,7 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
             // Legacy motor fallback; this is not angle-based positioning.
             if (gamepad1.dpad_up) {
                 armMotorTarget = ARM_MOTOR_LIFT_TICKS * 2;
-            } else if (gamepad1.dpad_left) {
+            } else if (gamepad1.dpad_down) {
                 armMotorTarget = ARM_MOTOR_MIN_TICKS;
             }
             armMotorTarget = Math.max(ARM_MOTOR_MIN_TICKS, armMotorTarget);
@@ -398,7 +398,7 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
     void runIntake2() {
         if (gamepad1.x) {
             intake2Power = FULL_SPEED;                             // Forward
-        } else if (gamepad1.a || gamepad1.dpad_down) {
+        } else if (gamepad1.a) {
             intake2Power = -FULL_SPEED;                            // Reverse
         } else {
             intake2Power = STOP_SPEED;
@@ -470,13 +470,13 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
         boolean primaryFound = (intakeMotor != null || intakeServo != null);
         boolean intake2Found = (intake2Motor != null || intake2Servo != null);
         telemetry.addData("Primary Intake (\"intake\")", primaryFound ? String.format("%.2f", intakePower) : "NOT CONFIGURED!");
-        telemetry.addData("Intake 2 (\"intake2\")", intake2Found ? String.format("%.2f (X=Fwd, A/DpadLeft=Rev)", intake2Power) : "NOT CONFIGURED!");
+        telemetry.addData("Intake 2 (\"intake2\")", intake2Found ? String.format("%.2f (X=Fwd, A=Rev)", intake2Power) : "NOT CONFIGURED!");
 
         telemetry.addData("CODE VERSION", CODE_VERSION);
         telemetry.addData("Arm settings", "UP=%.2f  DOWN=%.2f  (servo 0-1)", ARM_UP_DEGREE / ARM_SERVO_MAX_DEGREES, ARM_DOWN_DEGREE / ARM_SERVO_MAX_DEGREES);
         telemetry.addLine("=== CONTROLS ===");
         telemetry.addLine("LT=intake  LB=intake out  RB/Y=shooter (0.60 speed)  B=stop shooter  RT=feeder");
-        telemetry.addLine("X=intake2 fwd  A/DpadDown=intake2 rev  DPad Up=Arm UP (play)  DPad Left=Arm DOWN (above ground)");
+        telemetry.addLine("X=intake2 fwd  A=intake2 rev  DPad Up=Arm UP  DPad Down=Arm DOWN (above ground)");
         telemetry.addData("Loop Time", "%.0f ms", loopTimer.milliseconds());
         loopTimer.reset();
     }
