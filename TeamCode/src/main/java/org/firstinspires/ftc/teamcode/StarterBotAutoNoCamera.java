@@ -32,7 +32,7 @@ import static com.qualcomm.robotcore.hardware.DcMotor.ZeroPowerBehavior.BRAKE;
 @Autonomous(name = "StarterBotAutoNoCamera", group = "BIOBUZZ", preselectTeleOp = "StarterBotTeleopMecanumsNew")
 public class StarterBotAutoNoCamera extends OpMode {
 
-    final String CODE_VERSION = "v19 gate REST 120";
+    final String CODE_VERSION = "v20 gate REST 120 OPEN UP 180";
     // ---------------- AUTO TUNING ----------------
     final double DRIVE_SPEED = 0.4;
     final double DRIVE_OFF_WALL_TIME = 1.0;   // seconds driving forward off the wall
@@ -50,10 +50,10 @@ public class StarterBotAutoNoCamera extends OpMode {
     final double FULL_SPEED = 1.0;
     final double STOP_SPEED = 0.0;
 
-    // Gate (same as TeleOp): rest = 120 degrees (blocking), open (fire) = 0.0 (swings down)
+    // Gate (same as TeleOp): rest = 120 degrees (blocking), open (fire) = 180 degrees (swings up)
     final double GATE_DEFAULT_DEGREE = 120.0;   // blocking position, same as TeleOp (smaller = lower)
     final double GATE_DEFAULT_POSITION = GATE_DEFAULT_DEGREE / 180.0;
-    final double GATE_OPEN_POSITION = 0.0;
+    final double GATE_OPEN_POSITION = 1.0;      // open = swing UP to 180 (0.0 swung it all the way down)
 
     // Arm (same as TeleOp): rest position off the floor
     final double ARM_SERVO_MAX_DEGREES = 300.0;   // goBILDA Dual Mode Torque servo

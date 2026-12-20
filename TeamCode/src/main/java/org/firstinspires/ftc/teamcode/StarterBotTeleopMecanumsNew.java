@@ -43,7 +43,7 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
     private Servo armServo = null;
     private CRServo armCRServo = null;
     private DcMotor armMotor = null;
-    final String CODE_VERSION = "v19 gate REST 120, arm DOWN 115";
+    final String CODE_VERSION = "v20 gate REST 120 OPEN UP 180, arm 115";
     // ---- ARM TUNING ----
     // Assumes the positional goBILDA servo's usable range is 300 degrees.
     final double ARM_SERVO_MAX_DEGREES = 300.0;
@@ -69,9 +69,11 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
     private Servo gateServo = null;
     private CRServo gateCRServo = null;
     private DcMotor gateMotor = null;
-    // Gate rest (blocking) position. Right trigger = 0.0 = gate swings all the way DOWN toward the balls (open).
-    // SMALLER number = gate LOWER. 160 and 180 were tilted too far up and didn't block. Tune: lower = more blocking.
+    // Gate: SMALLER number = gate LOWER, BIGGER = gate HIGHER.
+    // Rest (blocking) = 120. Right trigger OPENS it by swinging UP to 180 (0 swung it all the way down).
     final double GATE_DEFAULT_DEGREE = 120.0;
+    final double GATE_OPEN_DEGREE = 180.0;
+    final double GATE_OPEN_POSITION = GATE_OPEN_DEGREE / 180.0;
     final double GATE_DEFAULT_POSITION = GATE_DEFAULT_DEGREE / 180.0;
 
     // Intake 2 support (handles both Motor OR Servo named "intake2")
@@ -346,7 +348,7 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
         }
 
         if (gateServo != null) {
-            gateServo.setPosition(triggerPressed ? 0.0 : GATE_DEFAULT_POSITION);
+            gateServo.setPosition(triggerPressed ? GATE_OPEN_POSITION : GATE_DEFAULT_POSITION); // open = swing UP
         } else if (gateCRServo != null) {
             gateCRServo.setPower(triggerPressed ? -FULL_SPEED : STOP_SPEED); // Reversed direction (-180 / -power)
         } else if (gateMotor != null) {
