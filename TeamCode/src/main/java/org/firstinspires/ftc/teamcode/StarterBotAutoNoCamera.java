@@ -57,8 +57,8 @@ public class StarterBotAutoNoCamera extends OpMode {
 
     // Arm (same as TeleOp): rest position off the floor
     final double ARM_SERVO_MAX_DEGREES = 300.0;   // goBILDA Dual Mode Torque servo
-    final double ARM_DEFAULT_DEGREE = 20.0;      // 20 degrees
-    final double ARM_UP_DEGREE = 150.0;          // UP = servo 0.50, same as TeleOp
+    final double ARM_DEFAULT_DEGREE = 135.0;     // 135 degrees (rest position)
+    final double ARM_UP_DEGREE = 90.0;           // UP = 90 degrees
     final int ARM_MOTOR_LIFT_TICKS = 80;
     final double ARM_MOTOR_HOLD_POWER = 0.6;
     final double ARM_CR_HOLD_POWER = 0.15;

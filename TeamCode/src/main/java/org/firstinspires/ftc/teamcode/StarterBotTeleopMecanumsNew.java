@@ -38,19 +38,19 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
     private DcMotor leftBackDrive = null;
     private DcMotor rightBackDrive = null;
     private DcMotorEx launcher = null;
-    
+
     // Arm support (handles Servo, CRServo, or DcMotor named "arm")
     private Servo armServo = null;
     private CRServo armCRServo = null;
     private DcMotor armMotor = null;
-    final String CODE_VERSION = "v11 arm LOW 0.60";
+    final String CODE_VERSION = "v12 arm UP 180 DOWN 20";
     // ---- ARM TUNING ----
-    // Servo: higher degrees = arm UP (DPad Right raises it).
-    final double ARM_SERVO_MAX_DEGREES = 300.0; // goBILDA Dual Mode Torque servo = 300 degrees
-    final double ARM_DEFAULT_DEGREE = 20.0;     // Rest position = 20 degrees
-    final double ARM_MIN_DEGREE = 20.0;         // LOWEST the D-pad can take it = 20 degrees (not hitting the ground)
-    final double ARM_UP_DEGREE = 180.0;         // UP = maximum 180 degrees
-    final double ARM_SERVO_STEP = 0.01;
+    // Assumes the positional goBILDA servo's usable range is 300 degrees.
+    final double ARM_SERVO_MAX_DEGREES = 300.0;
+    final double ARM_DEFAULT_DEGREE = 20.0;
+    final double ARM_MIN_DEGREE = 20.0;
+    final double ARM_UP_DEGREE = 180.0;
+    final double ARM_DOWN_DEGREE = 20.0;
     double armTargetPosition = ARM_DEFAULT_DEGREE / ARM_SERVO_MAX_DEGREES;
 
     // Motor: positive ticks = arm UP. Encoder is zeroed at INIT (arm resting on the ground).
@@ -115,11 +115,11 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
         leftBackDrive = hardwareMap.get(DcMotor.class, "left_back_drive");
         rightBackDrive = hardwareMap.get(DcMotor.class, "right_back_drive");
         launcher = hardwareMap.get(DcMotorEx.class, "launcher");
-        
+
         armServo = hardwareMap.tryGet(Servo.class, "arm");
         armCRServo = hardwareMap.tryGet(CRServo.class, "arm");
         armMotor = hardwareMap.tryGet(DcMotor.class, "arm");
-        
+
         gateServo = hardwareMap.tryGet(Servo.class, "gate");
         gateCRServo = hardwareMap.tryGet(CRServo.class, "gate");
         gateMotor = hardwareMap.tryGet(DcMotor.class, "gate");
@@ -185,7 +185,7 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
     public void init_loop() {
         telemetry.addData("Status", "Initialized - waiting for START");
         telemetry.addData("CODE VERSION", CODE_VERSION);
-        telemetry.addData("Arm settings", "UP=%.2f  LOWEST=%.2f  (servo 0-1)", ARM_UP_DEGREE / ARM_SERVO_MAX_DEGREES, ARM_MIN_DEGREE / ARM_SERVO_MAX_DEGREES);
+        telemetry.addData("Arm settings", "UP=%.2f  DOWN=%.2f  (servo 0-1)", ARM_UP_DEGREE / ARM_SERVO_MAX_DEGREES, ARM_DOWN_DEGREE / ARM_SERVO_MAX_DEGREES);
         boolean primaryFound = (intakeMotor != null || intakeServo != null);
         boolean intake2Found = (intake2Motor != null || intake2Servo != null);
         boolean armFound = (armServo != null || armCRServo != null || armMotor != null);
@@ -354,33 +354,43 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
 
     void runArm() {
         if (armServo != null) {
-            double minPos = ARM_MIN_DEGREE / ARM_SERVO_MAX_DEGREES;
-            double maxPos = ARM_UP_DEGREE / ARM_SERVO_MAX_DEGREES;
+            // D-pad UP: command 180 degrees.
+            // D-pad LEFT: command 20 degrees.
+            // With neither pressed, hold the last commanded position.
             if (gamepad1.dpad_up) {
-                armTargetPosition = maxPos;                                   // Dpad Up goes directly to 180 degrees (Up)
+                armTargetPosition = ARM_UP_DEGREE / ARM_SERVO_MAX_DEGREES;
             } else if (gamepad1.dpad_left) {
-                armTargetPosition = minPos;                                   // Dpad Left goes directly to 20 degrees (Down)
+                armTargetPosition = ARM_DOWN_DEGREE / ARM_SERVO_MAX_DEGREES;
             }
-            armTargetPosition = Math.max(minPos, Math.min(maxPos, armTargetPosition)); // between 20 and 180 degrees
-            armServo.setPosition(armTargetPosition); // Send every loop so the arm always holds its spot
+
+            // Clamp the commanded angle so it can never be below 20 degrees
+            // or above 180 degrees.
+            double minPosition = ARM_MIN_DEGREE / ARM_SERVO_MAX_DEGREES;
+            double maxPosition = ARM_UP_DEGREE / ARM_SERVO_MAX_DEGREES;
+            armTargetPosition = Math.max(minPosition,
+                    Math.min(maxPosition, armTargetPosition));
+
+            armServo.setPosition(armTargetPosition);
         } else if (armCRServo != null) {
+            // A CRServo cannot move to or hold an exact angle.
             if (gamepad1.dpad_up) {
-                armCRServo.setPower(FULL_SPEED);          // Up
+                armCRServo.setPower(FULL_SPEED);
             } else if (gamepad1.dpad_left) {
-                armCRServo.setPower(-FULL_SPEED);         // Down
+                armCRServo.setPower(-FULL_SPEED);
             } else {
-                armCRServo.setPower(ARM_CR_HOLD_POWER);   // Hold against gravity instead of falling
+                armCRServo.setPower(ARM_CR_HOLD_POWER);
             }
         } else if (armMotor != null) {
+            // Legacy motor fallback; this is not angle-based positioning.
             if (gamepad1.dpad_up) {
-                armMotorTarget = ARM_MOTOR_LIFT_TICKS * 2; // Up position ticks
+                armMotorTarget = ARM_MOTOR_LIFT_TICKS * 2;
             } else if (gamepad1.dpad_left) {
-                armMotorTarget = ARM_MOTOR_MIN_TICKS;     // Down to minimum ticks exactly
+                armMotorTarget = ARM_MOTOR_MIN_TICKS;
             }
             armMotorTarget = Math.max(ARM_MOTOR_MIN_TICKS, armMotorTarget);
             armMotor.setTargetPosition(armMotorTarget);
             armMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
-            armMotor.setPower(ARM_MOTOR_HOLD_POWER);      // Actively holds the arm up
+            armMotor.setPower(ARM_MOTOR_HOLD_POWER);
         }
     }
 
@@ -462,11 +472,12 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
         telemetry.addData("Intake 2 (\"intake2\")", intake2Found ? String.format("%.2f (X=Fwd, A/DpadLeft=Rev)", intake2Power) : "NOT CONFIGURED!");
 
         telemetry.addData("CODE VERSION", CODE_VERSION);
-        telemetry.addData("Arm settings", "UP=%.2f  LOWEST=%.2f  (servo 0-1)", ARM_UP_DEGREE / ARM_SERVO_MAX_DEGREES, ARM_MIN_DEGREE / ARM_SERVO_MAX_DEGREES);
+        telemetry.addData("Arm settings", "UP=%.2f  DOWN=%.2f  (servo 0-1)", ARM_UP_DEGREE / ARM_SERVO_MAX_DEGREES, ARM_DOWN_DEGREE / ARM_SERVO_MAX_DEGREES);
         telemetry.addLine("=== CONTROLS ===");
         telemetry.addLine("LT=intake  LB=intake out  RB/Y=shooter (0.60 speed)  B=stop shooter  RT=feeder");
-        telemetry.addLine("X=intake2 fwd  A/DpadDown=intake2 rev  DPad Right=Arm Up  DPad Left=Arm Down  DPad Up=Arm straight up");
+        telemetry.addLine("X=intake2 fwd  A/DpadDown=intake2 rev  DPad Up=Arm 180 deg  DPad Left=Arm 20 deg");
         telemetry.addData("Loop Time", "%.0f ms", loopTimer.milliseconds());
         loopTimer.reset();
     }
 }
+
