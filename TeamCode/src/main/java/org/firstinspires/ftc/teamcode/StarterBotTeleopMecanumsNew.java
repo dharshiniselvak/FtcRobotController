@@ -43,13 +43,13 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
     private Servo armServo = null;
     private CRServo armCRServo = null;
     private DcMotor armMotor = null;
-    final String CODE_VERSION = "v10 Dec-19 arm UP 0.50 LOW 0.30";
+    final String CODE_VERSION = "v11 arm LOW 0.60";
     // ---- ARM TUNING ----
     // Servo: higher degrees = arm UP (DPad Right raises it).
     final double ARM_SERVO_MAX_DEGREES = 300.0; // goBILDA Dual Mode Torque servo = 300 degrees
-    final double ARM_DEFAULT_DEGREE = 150.0;    // Rest position = servo 0.50 (0.22 was on the floor). Raise number = arm higher
-    final double ARM_MIN_DEGREE = 90.0;         // LOWEST the D-pad can take it = servo 0.30 (0.22 is on the floor)
-    final double ARM_UP_DEGREE = 150.0;         // UP = servo 0.50 (0.90 and 1.00 pointed the arm DOWN). INIT/START/STOP go here
+    final double ARM_DEFAULT_DEGREE = 20.0;     // Rest position = 20 degrees
+    final double ARM_MIN_DEGREE = 20.0;         // LOWEST the D-pad can take it = 20 degrees (not hitting the ground)
+    final double ARM_UP_DEGREE = 180.0;         // UP = maximum 180 degrees
     final double ARM_SERVO_STEP = 0.01;
     double armTargetPosition = ARM_DEFAULT_DEGREE / ARM_SERVO_MAX_DEGREES;
 
@@ -161,10 +161,10 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
             intake2Motor.setPower(STOP_SPEED);
         }
 
-        // Hold the arm UP from INIT so it doesn't go limp and fall before START
+        // Hold the arm at default position from INIT
         if (armServo != null) {
-            armTargetPosition = ARM_UP_DEGREE / ARM_SERVO_MAX_DEGREES;
-            armServo.setPosition(armTargetPosition);   // fully up right away at INIT
+            armTargetPosition = ARM_DEFAULT_DEGREE / ARM_SERVO_MAX_DEGREES;
+            armServo.setPosition(armTargetPosition);   // default position right away at INIT
         }
         if (armCRServo != null) {
             armCRServo.setPower(ARM_CR_HOLD_POWER);
@@ -199,7 +199,8 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
         // Keep the arm FULLY UP the whole time we're in INIT,
         // so it holds up and never drops to the floor before START
         if (armServo != null) {
-            armTargetPosition = ARM_UP_DEGREE / ARM_SERVO_MAX_DEGREES;
+            armTargetPosition = ARM_DEFAULT_DEGREE / ARM_SERVO_MAX_DEGREES;
+
             armServo.setPosition(armTargetPosition);
             telemetry.addData("Arm INIT position", "%.2f (should be %.2f)", armServo.getPosition(), armTargetPosition);
         } else if (armCRServo != null) {
@@ -212,9 +213,9 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
     public void start() {
         matchTimer.reset();
         loopTimer.reset();
-        // Lift the arm a little off the ground as soon as the match starts
+        // Set the arm at default position when match starts
         if (armServo != null) {
-            armTargetPosition = ARM_UP_DEGREE / ARM_SERVO_MAX_DEGREES;
+            armTargetPosition = ARM_DEFAULT_DEGREE / ARM_SERVO_MAX_DEGREES;
             armServo.setPosition(armTargetPosition);
         }
         if (armMotor != null) {
@@ -354,32 +355,27 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
     void runArm() {
         if (armServo != null) {
             double minPos = ARM_MIN_DEGREE / ARM_SERVO_MAX_DEGREES;
-            if (gamepad1.dpad_right) {
-                armTargetPosition = armTargetPosition + ARM_SERVO_STEP;   // Up (stops at straight up)
+            double maxPos = ARM_UP_DEGREE / ARM_SERVO_MAX_DEGREES;
+            if (gamepad1.dpad_up) {
+                armTargetPosition = maxPos;                                   // Dpad Up goes directly to 180 degrees (Up)
             } else if (gamepad1.dpad_left) {
-                armTargetPosition = armTargetPosition - ARM_SERVO_STEP;   // Down (but not to the ground)
-            } else if (gamepad1.dpad_up) {
-                armTargetPosition = ARM_UP_DEGREE / ARM_SERVO_MAX_DEGREES; // Back to fully up
+                armTargetPosition = minPos;                                   // Dpad Left goes directly to 20 degrees (Down)
             }
-            armTargetPosition = Math.max(minPos, Math.min(ARM_UP_DEGREE / ARM_SERVO_MAX_DEGREES, armTargetPosition)); // never below floor limit, never past straight up
+            armTargetPosition = Math.max(minPos, Math.min(maxPos, armTargetPosition)); // between 20 and 180 degrees
             armServo.setPosition(armTargetPosition); // Send every loop so the arm always holds its spot
         } else if (armCRServo != null) {
-            if (gamepad1.dpad_right) {
+            if (gamepad1.dpad_up) {
                 armCRServo.setPower(FULL_SPEED);          // Up
             } else if (gamepad1.dpad_left) {
-                armCRServo.setPower(-0.5);                // Down, slower
-            } else if (gamepad1.dpad_up) {
-                armCRServo.setPower(0.5);                 // Lift a little
+                armCRServo.setPower(-FULL_SPEED);         // Down
             } else {
                 armCRServo.setPower(ARM_CR_HOLD_POWER);   // Hold against gravity instead of falling
             }
         } else if (armMotor != null) {
-            if (gamepad1.dpad_right) {
-                armMotorTarget += ARM_MOTOR_STEP_TICKS;   // Up
+            if (gamepad1.dpad_up) {
+                armMotorTarget = ARM_MOTOR_LIFT_TICKS * 2; // Up position ticks
             } else if (gamepad1.dpad_left) {
-                armMotorTarget -= ARM_MOTOR_STEP_TICKS;   // Down (but not to the ground)
-            } else if (gamepad1.dpad_up) {
-                armMotorTarget = ARM_MOTOR_LIFT_TICKS;    // Back to lifted rest position
+                armMotorTarget = ARM_MOTOR_MIN_TICKS;     // Down to minimum ticks exactly
             }
             armMotorTarget = Math.max(ARM_MOTOR_MIN_TICKS, armMotorTarget);
             armMotor.setTargetPosition(armMotorTarget);
