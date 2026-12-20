@@ -43,7 +43,7 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
     private Servo armServo = null;
     private CRServo armCRServo = null;
     private DcMotor armMotor = null;
-    final String CODE_VERSION = "v13 arm PLAY/UP 20 DOWN 150";
+    final String CODE_VERSION = "v14 arm PLAY/UP 20 DOWN 100";
     // ---- ARM TUNING ----
     // Assumes the positional goBILDA servo's usable range is 300 degrees.
     final double ARM_SERVO_MAX_DEGREES = 300.0;
@@ -52,7 +52,7 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
     final double ARM_DEFAULT_DEGREE = 20.0;   // Play position: INIT, START, STOP
     final double ARM_MIN_DEGREE = 20.0;       // Highest the arm goes (never past play position)
     final double ARM_UP_DEGREE = 20.0;        // D-pad UP -> back to play position
-    final double ARM_DOWN_DEGREE = 150.0;     // D-pad LEFT -> down, but stays above the ground (180 hit the ground)
+    final double ARM_DOWN_DEGREE = 100.0;     // D-pad LEFT -> down, above the ground (150 and 180 hit the ground). Smaller = stops higher
     double armTargetPosition = ARM_DEFAULT_DEGREE / ARM_SERVO_MAX_DEGREES;
 
     // Motor: positive ticks = arm UP. Encoder is zeroed at INIT (arm resting on the ground).
@@ -357,7 +357,7 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
     void runArm() {
         if (armServo != null) {
             // D-pad UP: back up to the play position (20 degrees).
-            // D-pad LEFT: down to 150 degrees, above the ground.
+            // D-pad LEFT: down to ARM_DOWN_DEGREE (100), above the ground.
             // With neither pressed, hold the last commanded position.
             if (gamepad1.dpad_up) {
                 armTargetPosition = ARM_UP_DEGREE / ARM_SERVO_MAX_DEGREES;
