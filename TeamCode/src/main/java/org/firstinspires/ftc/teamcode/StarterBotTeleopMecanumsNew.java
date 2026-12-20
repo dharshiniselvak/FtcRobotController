@@ -43,7 +43,7 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
     private Servo armServo = null;
     private CRServo armCRServo = null;
     private DcMotor armMotor = null;
-    final String CODE_VERSION = "v20 gate REST 120 OPEN UP 180, arm 115";
+    final String CODE_VERSION = "v21 gate REST 56 (~35deg) OPEN 0 DpadLeft, arm 115";
     // ---- ARM TUNING ----
     // Assumes the positional goBILDA servo's usable range is 300 degrees.
     final double ARM_SERVO_MAX_DEGREES = 300.0;
@@ -69,10 +69,11 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
     private Servo gateServo = null;
     private CRServo gateCRServo = null;
     private DcMotor gateMotor = null;
-    // Gate: SMALLER number = gate LOWER, BIGGER = gate HIGHER.
-    // Rest (blocking) = 120. Right trigger OPENS it by swinging UP to 180 (0 swung it all the way down).
-    final double GATE_DEFAULT_DEGREE = 120.0;
-    final double GATE_OPEN_DEGREE = 180.0;
+    // Gate: SMALLER number = gate LOWER. Code 120 measured ~75 deg on the gate, code 0 = gate at 0 (open).
+    // Rest = 56 (~35 deg on the gate). D-pad LEFT or right trigger = OPEN (0).
+    // Tune: bigger rest number = gate sits higher.
+    final double GATE_DEFAULT_DEGREE = 56.0;
+    final double GATE_OPEN_DEGREE = 0.0;
     final double GATE_OPEN_POSITION = GATE_OPEN_DEGREE / 180.0;
     final double GATE_DEFAULT_POSITION = GATE_DEFAULT_DEGREE / 180.0;
 
@@ -342,13 +343,13 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
     }
 
     void runFeeder() {
-        boolean triggerPressed = (gamepad1.right_trigger > 0.1);
+        boolean triggerPressed = (gamepad1.right_trigger > 0.1) || gamepad1.dpad_left; // D-pad Left or RT opens the gate
         if (triggerPressed) {
             shotsFired++;
         }
 
         if (gateServo != null) {
-            gateServo.setPosition(triggerPressed ? GATE_OPEN_POSITION : GATE_DEFAULT_POSITION); // open = swing UP
+            gateServo.setPosition(triggerPressed ? GATE_OPEN_POSITION : GATE_DEFAULT_POSITION); // open = 0
         } else if (gateCRServo != null) {
             gateCRServo.setPower(triggerPressed ? -FULL_SPEED : STOP_SPEED); // Reversed direction (-180 / -power)
         } else if (gateMotor != null) {
@@ -478,7 +479,7 @@ public class StarterBotTeleopMecanumsNew extends OpMode {
         telemetry.addData("Arm settings", "UP=%.2f  DOWN=%.2f  (servo 0-1)", ARM_UP_DEGREE / ARM_SERVO_MAX_DEGREES, ARM_DOWN_DEGREE / ARM_SERVO_MAX_DEGREES);
         telemetry.addLine("=== CONTROLS ===");
         telemetry.addLine("LT=intake  LB=intake out  RB/Y=shooter (0.60 speed)  B=stop shooter  RT=feeder");
-        telemetry.addLine("X=intake2 fwd  A=intake2 rev  DPad Up=Arm UP  DPad Down=Arm DOWN (above ground)");
+        telemetry.addLine("X=intake2 fwd  A=intake2 rev  DPad Up=Arm UP  DPad Down=Arm DOWN  DPad Left/RT=Gate OPEN");
         telemetry.addData("Loop Time", "%.0f ms", loopTimer.milliseconds());
         loopTimer.reset();
     }
